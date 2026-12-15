@@ -4,6 +4,8 @@ import type { Request, Response } from "express";
 import { connectDB } from "./config/db.js";
 import categoryRoutes from "./routes/category.route.js";
 import productRoutes from "./routes/product.route.js";
+import sellerRoutes from "./routes/seller.route.js";
+import authRoutes from "./routes/auth.route.js";
 import "dotenv/config";
 
 const app = express();
@@ -16,8 +18,11 @@ app.get("/", (req: Request, res: Response) => {
     res.send("ShopSphere API is running!");
 });
 
+app.use("/api", authRoutes);
+app.use("/api/seller", sellerRoutes);
 app.use("/api/category", categoryRoutes);
 app.use("/api/product", productRoutes);
+
 
 const startServer = async (): Promise<void> => {
     try {
