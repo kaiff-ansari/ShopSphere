@@ -1,0 +1,38 @@
+
+import express from "express";
+import type { Request, Response } from "express";
+import { connectDB } from "./config/db.js";
+import categoryRoutes from "./routes/category.route.js";
+import productRoutes from "./routes/product.route.js";
+import "dotenv/config";
+
+const app = express();
+
+const PORT = Number(process.env.PORT) || 3000;
+
+app.use(express.json());
+
+app.get("/", (req: Request, res: Response) => {
+    res.send("ShopSphere API is running!");
+});
+
+app.use("/api/category", categoryRoutes);
+app.use("/api/product", productRoutes);
+
+const startServer = async (): Promise<void> => {
+    try {
+       
+        await connectDB();
+
+        
+        app.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);
+        });
+
+    } catch (error) {
+        console.error("Failed to start server:", error);
+        process.exitCode = 1;
+    }
+};
+
+startServer();

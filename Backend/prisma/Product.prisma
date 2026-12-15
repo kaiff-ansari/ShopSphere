@@ -1,0 +1,15 @@
+model Product {
+    id Int @id @default(autoincrement())
+    name String
+    image String
+    price Float
+    description String
+    categoryId Int
+    category Category @relation(fields: [categoryId], references: [id])
+    
+    
+    
+
+}
+
+
