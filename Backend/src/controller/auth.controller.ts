@@ -64,6 +64,8 @@ export const registerUser = async (req: Request, res: Response) => {
 
       res.cookie("refreshToken", refreshToken, {
          httpOnly: true,
+         secure: true,
+         sameSite: "strict",
          maxAge: 7 * 24 * 60 * 60 * 1000
       });
 
@@ -90,10 +92,10 @@ export const loginUser = async (req: Request, res: Response) => {
    try {
 
       if (!email || !password) {
-      return res.status(400).json({
-      message: "Email and password are required"
-      });
-}
+         return res.status(400).json({
+            message: "Email and password are required"
+         });
+      }
 
       const user = await prisma.user.findUnique({
          where: { email }
@@ -125,6 +127,8 @@ export const loginUser = async (req: Request, res: Response) => {
 
       res.cookie("refreshToken", refreshToken, {
          httpOnly: true,
+         secure: true,
+         sameSite: "strict",
          maxAge: 7 * 24 * 60 * 60 * 1000
       })
 
@@ -143,6 +147,81 @@ export const loginUser = async (req: Request, res: Response) => {
       res.status(500).json({ message: "Internal server error" });
    }
 }
+
+
+export const refreshToken = async (req: Request, res: Response) => {
+
+   try {
+
+      const refreshToken = req.cookies.refreshToken;
+
+      if (!refreshToken) {
+         return res.status(401).json({
+            message: "Refresh token not found"
+         });
+      }
+
+      const decoded = jwt.verify(
+         refreshToken,
+         process.env.JWT_REFRESH_SECRET!
+      ) as { id: number };
+
+      
+      const user = await prisma.user.findUnique({
+         where: {
+            id: decoded.id
+         }
+      });
+
+      if (!user) {
+         return res.status(401).json({
+            message: "User not found"
+         });
+      }
+
+      
+      const accessToken = jwt.sign(
+         {
+            id: user.id,
+            role: user.role
+         },
+         process.env.JWT_ACCESS_SECRET!,
+         {
+            expiresIn: "15m"
+         }
+      );
+
+      
+      const newRefreshToken = jwt.sign(
+         {
+            id: user.id
+         },
+         process.env.JWT_REFRESH_SECRET!,
+         {
+            expiresIn: "7d"
+         }
+      );
+
+      res.cookie("refreshToken", newRefreshToken, {
+         httpOnly: true,
+         secure: true,
+         sameSite: "strict",
+         maxAge: 7 * 24 * 60 * 60 * 1000
+      });
+
+      return res.status(200).json({
+         message: "Access token refreshed successfully",
+         accessToken
+      });
+
+   } catch (err) {
+
+      return res.status(401).json({
+         message: "Invalid or expired refresh token"
+      });
+
+   }
+};
 
 
 
