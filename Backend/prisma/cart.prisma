@@ -1,0 +1,12 @@
+
+
+model Cart {
+
+    cartId Int @id @default(autoincrement())
+    userId Int @unique
+    user User @relation(fields: [userId], references: [id] )
+
+    items CartItem[]
+    
+
+}
