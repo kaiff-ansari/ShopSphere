@@ -8,6 +8,8 @@ model Product {
     category Category @relation(fields: [categoryId], references: [id])
 
     cartItems CartItem[]
+
+    orderItems OrderItem[]
      
 
 

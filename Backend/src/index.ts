@@ -6,7 +6,9 @@ import categoryRoutes from "./routes/category.route.js";
 import productRoutes from "./routes/product.route.js";
 import sellerRoutes from "./routes/seller.route.js";
 import authRoutes from "./routes/auth.route.js";
-import cartRoutes from "./routes/cart.route.js"
+import cartRoutes from "./routes/cart.route.js";
+import  addressRoutes from "./routes/address.route.js";
+import orderRoutes from "./routes/order.route.js";
 
 import "dotenv/config";
 
@@ -25,6 +27,8 @@ app.use("/api/seller", sellerRoutes);
 app.use("/api/category", categoryRoutes);
 app.use("/api/product", productRoutes);
 app.use("/api/cart",cartRoutes);
+app.use("/api/addresses", addressRoutes);
+app.use("/api/orders", orderRoutes);
 
 
 const startServer = async (): Promise<void> => {
