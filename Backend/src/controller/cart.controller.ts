@@ -7,23 +7,11 @@ export const addCart = async (req: Request, res: Response) => {
     try {
 
         const userId = req.user?.id
-        const { productId, quantity = 1 } = req.body;
+        const { productId, quantity } = req.body;
 
         if (!userId){
             return res.status(401).json({
                 message: "Unauthorized"
-            })
-        }
-
-        if (!productId || !Number.isInteger(productId)) {
-
-            return res.status(400).json({ message: "Valid product id is required " })
-        }
-
-        if (!Number.isInteger(quantity) || quantity < 1) {
-
-            return res.status(400).json({
-                message: "Quantity must be positive integer"
             })
         }
 

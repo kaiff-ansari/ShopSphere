@@ -4,22 +4,13 @@ import prisma from "../config/db.js";
 
 export const addProduct = async (req: Request, res: Response) => {
 
-    const { name, price, description, categoryId, stock} = req.body;
+    const { name, price, description, categoryId, stock } = req.body;
 
     try {
 
-        if (!name || !description || !price || !categoryId || !stock) {
-            return res.status(400).json({ message: "All fields are required" });
-        }
-        
-        
-        const parsedStock = Number(stock)
-        if(!Number.isInteger(parsedStock) || parsedStock < 0){
-            return res.status(400).json({message: "Stock must be positive number"})
-        }
         const categoryExist = await prisma.category.findUnique({
             where: {
-                id: Number(categoryId)
+                id: categoryId
             }
         })
 
@@ -44,11 +35,10 @@ export const addProduct = async (req: Request, res: Response) => {
             data: {
                 name,
                 image: imageUrl,
-                price: Number(price),
+                price,
                 description,
-                categoryId: Number(categoryId),
-                stock: parsedStock
-                
+                categoryId,
+                stock
             }
 
         })
