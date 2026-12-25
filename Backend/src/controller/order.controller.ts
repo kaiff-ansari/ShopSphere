@@ -8,7 +8,8 @@ export const createOrder = async (req: Request, res: Response) => {
 
         const userId = req.user?.id
 
-        const { addressId, paymentMethod = "COD" } = req.body;
+        const { addressId, paymentMethod = "COD" } = req.body ?? {};
+        const parsedAddressId = Number(addressId);
 
         if (!userId) {
             return res.status(401).json({
@@ -16,8 +17,16 @@ export const createOrder = async (req: Request, res: Response) => {
             })
         }
 
+        if (!Number.isInteger(parsedAddressId) || parsedAddressId <= 0) {
+            return res.status(400).json({ message: "Invalid address ID" });
+        }
+
+        if (!["COD", "ONLINE"].includes(paymentMethod)) {
+            return res.status(400).json({ message: "Invalid payment method" });
+        }
+
         const address = await prisma.address.findFirst({
-            where: { addressId, userId }
+            where: { addressId: parsedAddressId, userId }
         });
 
         if (!address) {
@@ -94,6 +103,8 @@ export const createOrder = async (req: Request, res: Response) => {
 
 
     } catch (err) {
+        console.error("Create order error:", err);
+
         return res.status(500).json({
             message: "Order not successfully"
         })
