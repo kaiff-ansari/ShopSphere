@@ -64,6 +64,22 @@ export const createOrder = async (req: Request, res: Response) => {
         
         const order = await prisma.$transaction(async (tx) => {
 
+            for (const item of cartItems) {
+                const updated = await tx.product.updateMany({
+                    where: {
+                        id: item.productId,
+                        stock: { gte: item.quantity }
+                    },
+                    data: {
+                        stock: { decrement: item.quantity }
+                    }
+                });
+
+                if (updated.count === 0) {
+                    throw new Error(`Insufficient stock for ${item.product.name}`);
+                }
+            }
+
             const newOrder = await tx.order.create({
                 data: {
                     userId,
@@ -103,6 +119,12 @@ export const createOrder = async (req: Request, res: Response) => {
 
 
     } catch (err) {
+        if (err instanceof Error && err.message.startsWith("Insufficient stock for ")) {
+            return res.status(400).json({
+                message: err.message
+            });
+        }
+
         console.error("Create order error:", err);
 
         return res.status(500).json({

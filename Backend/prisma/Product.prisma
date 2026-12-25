@@ -5,11 +5,15 @@ model Product {
     price Float
     description String
     categoryId Int
+    stock Int @default(0)
     category Category @relation(fields: [categoryId], references: [id])
 
     cartItems CartItem[]
 
     orderItems OrderItem[]
+
+    @@index([categoryId])
+ 
      
 
 

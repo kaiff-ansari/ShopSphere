@@ -4,14 +4,19 @@ import prisma from "../config/db.js";
 
 export const addProduct = async (req: Request, res: Response) => {
 
-    const { name, price, description, categoryId } = req.body;
+    const { name, price, description, categoryId, stock} = req.body;
 
     try {
 
-        if (!name || !description || !price || !categoryId) {
+        if (!name || !description || !price || !categoryId || !stock) {
             return res.status(400).json({ message: "All fields are required" });
         }
-
+        
+        
+        const parsedStock = Number(stock)
+        if(!Number.isInteger(parsedStock) || parsedStock < 0){
+            return res.status(400).json({message: "Stock must be positive number"})
+        }
         const categoryExist = await prisma.category.findUnique({
             where: {
                 id: Number(categoryId)
@@ -41,7 +46,9 @@ export const addProduct = async (req: Request, res: Response) => {
                 image: imageUrl,
                 price: Number(price),
                 description,
-                categoryId: Number(categoryId)
+                categoryId: Number(categoryId),
+                stock: parsedStock
+                
             }
 
         })
@@ -58,16 +65,34 @@ export const addProduct = async (req: Request, res: Response) => {
 }
 
 export const getAllProducts = async (req: Request, res: Response) =>{
-    const {page, limit} = req.query;
+    const {page, limit, categoryId} = req.query;
 
     try {
 
         const pageNumber = Number(page) || 1;
         const limitNumber = Number(limit) || 10;
 
-        const products = await prisma.product.findMany({
+        const parsedCategoryId = categoryId ? Number(categoryId) : undefined;
+
+        
+        if (
+            parsedCategoryId !== undefined &&
+            (!Number.isInteger(parsedCategoryId) || parsedCategoryId <= 0)
+        ) {
+            return res.status(400).json({
+                message: "Invalid category ID"
+            });
+        }
+
+         const products = await prisma.product.findMany({
+            where: parsedCategoryId
+                ? { categoryId: parsedCategoryId }
+                : {},
             skip: (pageNumber - 1) * limitNumber,
             take: limitNumber,
+            orderBy: {
+                id: "desc"
+            }
         });
         res.json(products);
     } catch (error) {

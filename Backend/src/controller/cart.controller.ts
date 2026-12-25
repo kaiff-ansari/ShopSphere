@@ -49,6 +49,19 @@ export const addCart = async (req: Request, res: Response) => {
             }
         });
 
+        const existingCartItem = await prisma.cartItem.findUnique({
+            where: {
+                cartId_productId: {
+                    cartId: cart.cartId,
+                    productId
+                }
+            }
+        });
+
+        if (product.stock < (existingCartItem?.quantity ?? 0) + quantity) {
+            return res.status(400).json({ message: "stock is not available" });
+        }
+
         const cartItem = await prisma.cartItem.upsert({
 
             where: {
