@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import prisma from "../config/db.js";
+import { sendOrderConfirmationEmail } from "../services/email.service.js";
 
 
 export const createOrder = async (req: Request, res: Response) => {
@@ -22,6 +23,17 @@ export const createOrder = async (req: Request, res: Response) => {
 
         if (!address) {
             return res.status(404).json({ message: "Address not found" });
+        }
+
+        const user = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { email: true }
+        });
+
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found"
+            });
         }
 
         const cart = await prisma.cart.findUnique({
@@ -52,7 +64,7 @@ export const createOrder = async (req: Request, res: Response) => {
             totalAmount += Number(item.product.price) * item.quantity;
         }
 
-        
+
         const order = await prisma.$transaction(async (tx) => {
 
             for (const item of cartItems) {
@@ -95,13 +107,25 @@ export const createOrder = async (req: Request, res: Response) => {
                 }
             });
 
-            
+
             await tx.cartItem.deleteMany({
                 where: { cartId: cart.cartId }
             });
 
             return newOrder;
         });
+
+
+        try {
+            await sendOrderConfirmationEmail(
+                user.email,
+                order.orderId,
+                Number(order.totalAmount)
+            );
+        } catch (emailError) {
+            console.error("Order confirmation email failed:", emailError);
+        }
+
 
         return res.status(201).json({
             message: "Order created successfully",
